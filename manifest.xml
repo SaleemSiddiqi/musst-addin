@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp
+    xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+    xmlns:mailappor="http://schemas.microsoft.com/office/mailappversionoverrides/1.0"
+    xsi:type="MailApp">
+
+    <!-- Begin Basic Settings -->
+    <Id>a8c4f1e2-5b3d-4a8c-9e2f-musst001addin</Id>
+    <Version>1.0.0.0</Version>
+    <ProviderName>MUSST Investments LLP</ProviderName>
+    <DefaultLocale>en-GB</DefaultLocale>
+    <DisplayName DefaultValue="Add to MUSST" />
+    <Description DefaultValue="Capture contacts and emails into the MUSST Work OS." />
+
+    <!-- Icons (16x16, 32x32, 80x80) - used in different contexts -->
+    <IconUrl DefaultValue="https://REPLACE_WITH_HOSTING_URL/assets/icon-32.png" />
+    <HighResolutionIconUrl DefaultValue="https://REPLACE_WITH_HOSTING_URL/assets/icon-80.png" />
+
+    <SupportUrl DefaultValue="https://musst.com" />
+
+    <!-- Domains the add-in is allowed to navigate to -->
+    <AppDomains>
+        <AppDomain>https://login.microsoftonline.com</AppDomain>
+        <AppDomain>https://graph.microsoft.com</AppDomain>
+    </AppDomains>
+
+    <!-- Hosts - tells Outlook this is for mail (not calendar-only) -->
+    <Hosts>
+        <Host Name="Mailbox" />
+    </Hosts>
+
+    <!-- Minimum required Outlook API version -->
+    <Requirements>
+        <Sets>
+            <Set Name="Mailbox" MinVersion="1.5" />
+        </Sets>
+    </Requirements>
+
+    <!-- The classic-mode form (legacy fallback for old Outlook clients) -->
+    <FormSettings>
+        <Form xsi:type="ItemRead">
+            <DesktopSettings>
+                <SourceLocation DefaultValue="https://REPLACE_WITH_HOSTING_URL/taskpane.html" />
+                <RequestedHeight>450</RequestedHeight>
+            </DesktopSettings>
+        </Form>
+    </FormSettings>
+
+    <Permissions>ReadWriteMailbox</Permissions>
+
+    <!-- This rule says "show the add-in for any read message" -->
+    <Rule xsi:type="RuleCollection" Mode="Or">
+        <Rule xsi:type="ItemIs" ItemType="Message" FormType="Read" />
+    </Rule>
+
+    <DisableEntityHighlighting>false</DisableEntityHighlighting>
+
+    <!-- VersionOverrides - this is where the ribbon button is defined for modern Outlook -->
+    <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides" xsi:type="VersionOverridesV1_0">
+        <Requirements>
+            <bt:Sets DefaultMinVersion="1.5">
+                <bt:Set Name="Mailbox" />
+            </bt:Sets>
+        </Requirements>
+
+        <Hosts>
+            <Host xsi:type="MailHost">
+                <DesktopFormFactor>
+                    <FunctionFile resid="Commands.Url" />
+
+                    <!-- Ribbon entry for reading a message -->
+                    <ExtensionPoint xsi:type="MessageReadCommandSurface">
+                        <OfficeTab id="TabDefault">
+                            <Group id="MusstAddinGroup">
+                                <Label resid="GroupLabel" />
+                                <Control xsi:type="Button" id="MusstAddToButton">
+                                    <Label resid="AddToMusst.Label" />
+                                    <Supertip>
+                                        <Title resid="AddToMusst.Title" />
+                                        <Description resid="AddToMusst.Tooltip" />
+                                    </Supertip>
+                                    <Icon>
+                                        <bt:Image size="16" resid="Icon.16" />
+                                        <bt:Image size="32" resid="Icon.32" />
+                                        <bt:Image size="80" resid="Icon.80" />
+                                    </Icon>
+                                    <Action xsi:type="ShowTaskpane">
+                                        <SourceLocation resid="Taskpane.Url" />
+                                        <SupportsPinning>true</SupportsPinning>
+                                    </Action>
+                                </Control>
+                            </Group>
+                        </OfficeTab>
+                    </ExtensionPoint>
+                </DesktopFormFactor>
+            </Host>
+        </Hosts>
+
+        <!-- Resources - URLs, images, strings referenced above -->
+        <Resources>
+            <bt:Images>
+                <bt:Image id="Icon.16" DefaultValue="https://REPLACE_WITH_HOSTING_URL/assets/icon-16.png" />
+                <bt:Image id="Icon.32" DefaultValue="https://REPLACE_WITH_HOSTING_URL/assets/icon-32.png" />
+                <bt:Image id="Icon.80" DefaultValue="https://REPLACE_WITH_HOSTING_URL/assets/icon-80.png" />
+            </bt:Images>
+
+            <bt:Urls>
+                <bt:Url id="Commands.Url" DefaultValue="https://REPLACE_WITH_HOSTING_URL/commands.html" />
+                <bt:Url id="Taskpane.Url" DefaultValue="https://REPLACE_WITH_HOSTING_URL/taskpane.html" />
+            </bt:Urls>
+
+            <bt:ShortStrings>
+                <bt:String id="GroupLabel" DefaultValue="MUSST" />
+                <bt:String id="AddToMusst.Label" DefaultValue="Add to MUSST" />
+                <bt:String id="AddToMusst.Title" DefaultValue="Add to MUSST" />
+            </bt:ShortStrings>
+
+            <bt:LongStrings>
+                <bt:String id="AddToMusst.Tooltip" DefaultValue="Capture this contact and email into MUSST Contacts and MUSST Intelligence." />
+            </bt:LongStrings>
+        </Resources>
+    </VersionOverrides>
+</OfficeApp>

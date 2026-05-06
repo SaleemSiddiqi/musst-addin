@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Add to MUSST</title>
+
+    <!-- Office.js (required for any Outlook add-in) -->
+    <script src="https://appsforoffice.microsoft.com/lib/1.1/hosted/office.js"></script>
+
+    <!-- MSAL.js for Microsoft Graph authentication via SSO -->
+    <script src="https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"></script>
+
+    <!-- Fluent UI styles for native-feeling Office controls -->
+    <link rel="stylesheet" href="https://res-1.cdn.office.net/files/fabric-cdn-prod_20230815.002/office-ui-fabric-core/11.1.0/css/fabric.min.css">
+
+    <style>
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 0;
+            padding: 16px;
+            color: #323130;
+            font-size: 14px;
+        }
+        h2 {
+            margin-top: 0;
+            margin-bottom: 4px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #8BC34A; /* MUSST green */
+        }
+        .subtitle {
+            color: #605e5c;
+            font-size: 12px;
+            margin-bottom: 16px;
+        }
+        .field-group {
+            margin-bottom: 12px;
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 4px;
+            font-size: 13px;
+        }
+        input[type="text"],
+        input[type="email"],
+        input[type="url"],
+        textarea {
+            width: 100%;
+            padding: 6px 8px;
+            border: 1px solid #c8c6c4;
+            border-radius: 2px;
+            box-sizing: border-box;
+            font-family: inherit;
+            font-size: 13px;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #8BC34A;
+            box-shadow: 0 0 0 1px #8BC34A;
+        }
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            margin: 16px 0 12px 0;
+            padding: 8px;
+            background: #f3f2f1;
+            border-radius: 4px;
+        }
+        .toggle-row input[type="checkbox"] {
+            margin-right: 8px;
+            transform: scale(1.2);
+        }
+        .toggle-row label {
+            margin-bottom: 0;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .conditional-section {
+            display: none;
+            margin-left: 8px;
+            padding-left: 12px;
+            border-left: 3px solid #8BC34A;
+            margin-bottom: 16px;
+        }
+        .conditional-section.visible {
+            display: block;
+        }
+        .button-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 24px;
+            padding-top: 16px;
+            border-top: 1px solid #edebe9;
+        }
+        button {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 2px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .btn-primary {
+            background: #8BC34A;
+            color: white;
+            flex: 1;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: #689F38;
+        }
+        .btn-primary:disabled {
+            background: #c8c6c4;
+            cursor: not-allowed;
+        }
+        .btn-secondary {
+            background: #f3f2f1;
+            color: #323130;
+            border: 1px solid #c8c6c4;
+        }
+        .btn-secondary:hover {
+            background: #edebe9;
+        }
+        #status-message {
+            margin-top: 12px;
+            padding: 10px;
+            border-radius: 2px;
+            display: none;
+            font-size: 13px;
+        }
+        #status-message.info {
+            display: block;
+            background: #f0f6ff;
+            color: #0078d4;
+            border: 1px solid #b3d4f7;
+        }
+        #status-message.success {
+            display: block;
+            background: #dff6dd;
+            color: #107c10;
+            border: 1px solid #92c89c;
+        }
+        #status-message.warning {
+            display: block;
+            background: #fff4ce;
+            color: #8a6914;
+            border: 1px solid #f7d970;
+        }
+        #status-message.error {
+            display: block;
+            background: #fde7e9;
+            color: #a4262c;
+            border: 1px solid #f1b3b8;
+        }
+        #loading {
+            display: none;
+            text-align: center;
+            padding: 32px 16px;
+            color: #605e5c;
+        }
+        #loading.visible {
+            display: block;
+        }
+        .spinner {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            border: 3px solid #f3f2f1;
+            border-top-color: #8BC34A;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .footer-note {
+            margin-top: 16px;
+            font-size: 11px;
+            color: #a19f9d;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">
+        <div class="spinner"></div>
+        <p>Loading MUSST Add-in…</p>
+    </div>
+
+    <div id="main-form" style="display: none;">
+        <h2>Add to MUSST</h2>
+        <div class="subtitle">Capture this contact and email into the MUSST system.</div>
+
+        <div id="status-message"></div>
+
+        <!-- Contact identity -->
+        <div class="field-group">
+            <label for="name">Name</label>
+            <input type="text" id="name" placeholder="Full name" />
+        </div>
+
+        <div class="field-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" placeholder="email@example.com" />
+        </div>
+
+        <div class="field-group">
+            <label for="firm">Firm</label>
+            <input type="text" id="firm" placeholder="Company / firm" />
+        </div>
+
+        <div class="field-group">
+            <label for="role">Role</label>
+            <input type="text" id="role" placeholder="Job title / role" />
+        </div>
+
+        <div class="field-group">
+            <label for="linkedin">LinkedIn URL <span style="font-weight: normal; color: #605e5c;">(optional)</span></label>
+            <input type="url" id="linkedin" placeholder="https://linkedin.com/in/…" />
+        </div>
+
+        <!-- Investor toggle -->
+        <div class="toggle-row">
+            <input type="checkbox" id="is-investor" />
+            <label for="is-investor">This is an investor</label>
+        </div>
+
+        <div class="conditional-section" id="investor-section">
+            <div class="field-group">
+                <label for="capital-profile">Capital Profile</label>
+                <textarea id="capital-profile" placeholder="What they invest in, ticket size, mandate…"></textarea>
+            </div>
+            <div class="field-group">
+                <label for="investment-focus">Current Investment Focus</label>
+                <textarea id="investment-focus" placeholder="Sectors they're chasing right now"></textarea>
+            </div>
+            <div class="field-group">
+                <label for="sector-specialism">Sector Specialism</label>
+                <textarea id="sector-specialism" placeholder="What they're known for"></textarea>
+            </div>
+        </div>
+
+        <!-- Intelligence toggle -->
+        <div class="toggle-row">
+            <input type="checkbox" id="save-intelligence" checked />
+            <label for="save-intelligence">Save this email as Intelligence</label>
+        </div>
+
+        <div class="conditional-section visible" id="intelligence-section">
+            <div class="field-group">
+                <label for="intelligence-notes">Notes <span style="font-weight: normal; color: #605e5c;">(your editorial overlay)</span></label>
+                <textarea id="intelligence-notes" placeholder="Why does this email matter? What's the context?"></textarea>
+            </div>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="button-row">
+            <button id="cancel-btn" class="btn-secondary">Cancel</button>
+            <button id="save-btn" class="btn-primary">Save</button>
+        </div>
+
+        <div class="footer-note">
+            MUSST Work OS &middot; v1.0
+        </div>
+    </div>
+
+    <script src="taskpane.js"></script>
+</body>
+</html>
